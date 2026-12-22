@@ -203,6 +203,12 @@ class RaceCar(object):
         # reset scan random generator
         self.scan_rng = np.random.default_rng(seed=self.seed)
 
+    def _scan_pose(self):
+        heading = self.state[4]
+        return np.array([self.state[0] + self.lidar_dist * np.cos(heading),
+                         self.state[1] + self.lidar_dist * np.sin(heading),
+                         heading])
+
     def ray_cast_agents(self, scan):
         """
         Ray cast onto other agents in the env, modify original scan
@@ -216,13 +222,14 @@ class RaceCar(object):
 
         # starting from original scan
         new_scan = scan
+        scan_pose = self._scan_pose()
         
         # loop over all opponent vehicle poses
         for opp_pose in self.opp_poses:
             # get vertices of current oppoenent
             opp_vertices = get_vertices(opp_pose, self.params['length'], self.params['width'])
 
-            new_scan = ray_cast(np.append(self.state[0:2], self.state[4]), new_scan, self.scan_angles, opp_vertices)
+            new_scan = ray_cast(scan_pose, new_scan, self.scan_angles, opp_vertices)
 
         return new_scan
 
@@ -404,13 +411,7 @@ class RaceCar(object):
             self.state[4] = self.state[4] + 2*np.pi
 
         # update scan
-        scan_x = self.state[0] + self.lidar_dist*np.cos(self.state[4])
-        scan_y = self.state[1] + self.lidar_dist*np.sin(self.state[4])
-        scan_pose = np.array([scan_x, scan_y, self.state[4]])
-        current_scan = RaceCar.scan_simulator.scan(scan_pose, self.scan_rng)
-        # current_scan = RaceCar.scan_simulator.scan(np.append(self.state[0:2],  self.state[4]), self.scan_rng)
-
-        return current_scan
+        return RaceCar.scan_simulator.scan(self._scan_pose(), self.scan_rng)
 
     def update_opp_poses(self, opp_poses):
         """
