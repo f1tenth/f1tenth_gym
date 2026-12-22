@@ -19,3 +19,7 @@ class LidarOriginTest(unittest.TestCase):
                 car.opp_poses = np.array([[5 * np.cos(heading), 5 * np.sin(heading), heading]])
                 result = car.ray_cast_agents(np.full(3, 30.))
                 np.testing.assert_allclose(result, [30., 4. - offset, 30.])
+
+
+if __name__ == '__main__':
+    unittest.main()
